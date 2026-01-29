@@ -10,18 +10,27 @@ import Foundation
 
 class JSONManager {
 
-    static func parseURLEncodedJSON(_ urlEncodedJsonString: String) -> [[String: String]]? {
-        guard let withoutPercentEncoding = urlEncodedJsonString.removingPercentEncoding,
-              let jsonData = withoutPercentEncoding.data(using: .utf8),
-              let jsonArray = try? JSONSerialization.jsonObject(with: jsonData) as? [[String: String]]
-        else {
-            TSMobileAnalytics.logger.log(
-                message: "Failed to parse URL encoded JSON.",
-                verbosity: .error)
+  static func parseURLEncodedJSON(_ input: String) -> [[String: String]]? {
+    var decoded = input
+    var previous: String
 
-            return nil
-        }
+    repeat {
+      previous = decoded
+      decoded = decoded.removingPercentEncoding ?? decoded
+    } while decoded != previous
 
-        return jsonArray
+    guard
+      let data = decoded.data(using: .utf8),
+      let jsonArray = try? JSONSerialization.jsonObject(with: data) as? [[String: String]]
+    else {
+      TSMobileAnalytics.logger.log(
+        message: "Failed to parse URL encoded JSON.",
+        verbosity: .error
+      )
+      return nil
     }
+
+    return jsonArray
+  }
+
 }
